@@ -121,7 +121,9 @@ function makeLab(container, mode, id) {
     slider.value = '0';
     second.hidden = true;
     container.append(element('p', 'Голубая линия — нормаль, золотая — касательная. Передвинь точку через вершину параболы.', 'muted'));
-  }
+  } else container.append(element('p', secant
+    ? 'Бирюзовый — график функции. Золотой пунктир — секущая. При нулевом шаге появляется касательная.'
+    : 'Пунктир показывает шаг вправо или влево и вертикальное приращение.', 'muted graph-caption'));
   observer.observe(canvas);
   slider.addEventListener('input', () => {
     cancelAnimationFrame(frame);
@@ -144,8 +146,9 @@ function makeLab(container, mode, id) {
     const plot = canvasContext(canvas);
     if (!plot) return;
     const { context: ctx, width, height } = plot;
-    const X = x => (x + 2.9) * width / 5.8;
-    const Y = trig ? y => (2.2 - y) * height / 4.4 : y => (6.4 - y) * height / 7.4;
+    const unit = Math.min(width / 5.8, height / 7.4);
+    const X = x => normal ? width / 2 + x * unit : (x + 2.9) * width / 5.8;
+    const Y = y => normal ? height / 2 + (2.7 - y) * unit : trig ? (2.2 - y) * height / 4.4 : (6.4 - y) * height / 7.4;
     const line = (points, color, weight = 1, dash = []) => {
       ctx.beginPath();
       ctx.setLineDash(dash);
@@ -160,6 +163,10 @@ function makeLab(container, mode, id) {
     for (let i = 0; i <= 6; i++) line([[-2.9,i],[2.9,i]], '#263848');
     line([[-2.9,0],[2.9,0]], '#647e8b');
     line([[0,-1],[0,6.4]], '#647e8b');
+    ctx.fillStyle = '#c6d6e8';
+    ctx.font = '12px system-ui';
+    ctx.fillText('x', Math.min(width - 14, X(2.9) - 10), Math.max(13, Y(0) - 7));
+    ctx.fillText('y', X(0) + 7, 15);
     line(Array.from({length: 101}, (_, i) => {
       const x = i * .058 - 2.9;
       return [x,f(x)];
@@ -185,8 +192,12 @@ const graph = byId('graph');
 if (graph) {
   const nodes = new Map();
   let selected = topic(state.active) || course[0];
-  let previewed;
-  let ignoreHover = false;
+  let previewId = null;
+  const mini = element('div', '', 'map-preview');
+  mini.id = 'map-node-preview';
+  mini.setAttribute('role', 'tooltip');
+  mini.hidden = true;
+  document.body.append(mini);
   let disposeLab = () => {};
   let routeOnly = false;
   const visited = id => Boolean(state.records[id]);
@@ -204,26 +215,62 @@ if (graph) {
   const canvas = element('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   graph.append(canvas);
+  function hidePreview() {
+    if (!previewId) return;
+    mini.hidden = true;
+    nodes.get(previewId)?.removeAttribute('aria-describedby');
+    previewId = null;
+    drawConnections();
+  }
+  function showPreview(item, node) {
+    if (previewId === item.id) return;
+    hidePreview();
+    previewId = item.id;
+    mini.replaceChildren(element('strong', item.title), element('p', item.summary),
+      element('small', item.goal));
+    mini.hidden = false;
+    positionPreview();
+    node.setAttribute('aria-describedby', mini.id);
+    drawConnections();
+  }
+  function positionPreview() {
+    const node = nodes.get(previewId);
+    if (!node) return;
+    const anchor = node.getBoundingClientRect();
+    if (anchor.bottom < 0 || anchor.top > window.innerHeight) {
+      hidePreview();
+      return;
+    }
+    const width = mini.offsetWidth;
+    const height = mini.offsetHeight;
+    const left = Math.min(window.innerWidth - width - 10, Math.max(10, anchor.left + (anchor.width - width) / 2));
+    mini.style.left = left + 'px';
+    const top = anchor.top >= height + 18 ? anchor.top - height - 8 : anchor.bottom + 8;
+    mini.style.top = Math.max(10, Math.min(window.innerHeight - height - 10, top)) + 'px';
+  }
   for (const item of course) {
     const node = button(item.title, () => {
       selected = item;
-      ignoreHover = true;
+      hidePreview();
       renderSummary();
       if (matchMedia('(max-width:760px)').matches) show(byId('summary-title'));
     }, item.wide ? 'node wide' : 'node');
     node.dataset.topic = item.id;
     node.append(element('small', item.stage, 'node-stage'), element('small', '', 'node-status'));
-    node.addEventListener('pointermove', event => {
-      if (event.pointerType === 'mouse' && !ignoreHover && previewed !== item) renderSummary(item);
+    node.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse') showPreview(item, node);
     });
-    node.addEventListener('focus', () => renderSummary(item));
+    node.addEventListener('pointerleave', hidePreview);
+    node.addEventListener('focus', () => {
+      if (node.matches(':focus-visible')) showPreview(item, node);
+    });
+    node.addEventListener('blur', hidePreview);
+    node.addEventListener('keydown', event => { if (event.key === 'Escape') hidePreview(); });
     nodes.set(item.id, node);
     graph.append(node);
   }
-  graph.addEventListener('pointerleave', () => {
-    ignoreHover = false;
-    if (previewed !== selected && !byId('summary').contains(document.activeElement)) renderSummary();
-  });
+  window.addEventListener('scroll', positionPreview, { passive: true });
+  window.addEventListener('resize', positionPreview);
   new ResizeObserver(drawConnections).observe(graph);
   function drawConnections() {
     const plot = canvasContext(canvas);
@@ -266,15 +313,15 @@ if (graph) {
         ctx.moveTo(x2, y2);
         ctx.lineTo(x2 + (horizontal ? -5 : 3), y2 + (horizontal ? 3 : -5));
         const chosen = state.edges?.includes(`${item.id}/${id}`);
-        ctx.strokeStyle = chosen ? '#82e8fa' : routeOnly ? '#2a3948' : '#607891';
-        ctx.lineWidth = chosen ? 2.5 : 1.25;
+        const nearby = item.id === previewId || id === previewId;
+        ctx.strokeStyle = nearby ? '#ffd294' : chosen ? '#82e8fa' : routeOnly ? '#2a3948' : '#607891';
+        ctx.lineWidth = nearby || chosen ? 2.5 : 1.25;
         ctx.stroke();
       }
     }
   }
 
   function renderSummary(item = selected) {
-    previewed = item;
     const record = state.records[item.id];
     const title = element('h3', item.title);
     title.id = 'summary-title';
@@ -371,6 +418,10 @@ if (graph) {
     const explanation = element('p', item.concept);
     const theory = element('details', '', 'theory');
     theory.append(element('summary', 'Теория и формулы'), element('p', item.theory));
+    if (['rules', 'elementary', 'chain'].includes(item.id)) theory.append(derivativeTable());
+    if (item.id === 'elementary') theory.open = true;
+    const visualSlot = element('div');
+    const lab = element('div', '', 'lab explanation-graph');
     const worked = element('section', '', 'worked-example');
     const solutionSteps = element('ol', '', 'solution-steps');
     worked.append(element('h3', 'Эталонная задача'), element('p', item.worked[0]), solutionSteps);
@@ -390,8 +441,9 @@ if (graph) {
       alternate.hidden = false;
       quiz.hidden = true;
       alternate.replaceChildren(element('p', 'ВЕТКА РАЗБОРА', 'eyebrow'), branchTitle,
-        element('p', hint || '', 'branch-hint'), element('p', item.alternative),
+        element('p', hint || '', 'branch-hint'), element('p', item.alternative), lab,
         button('Перейти к повторной проверке', () => {
+          visualSlot.append(lab);
           alternate.hidden = true;
           quiz.hidden = false;
           renderQuiz(true);
@@ -408,11 +460,10 @@ if (graph) {
     const outcome = element('section');
     lesson.hidden = false;
     lesson.replaceChildren(element('p', item.stage, 'eyebrow'), title,
-      element('p', item.goal, 'learning-goal'), explanation, theory, altButton, alternate);
+      element('p', item.goal, 'learning-goal'), explanation, visualSlot, theory, altButton, alternate);
     disposeLab = () => {};
     if (item.lab || demonstrations[item.id]) {
-      const lab = element('div', '', 'lab');
-      lesson.append(lab);
+      visualSlot.append(lab);
       disposeLab = demonstrations[item.id] ? makeDemo(lab, item.id) : makeLab(lab, item.lab, 'lesson-step');
     }
     lesson.append(worked, quiz, reflection, outcome);

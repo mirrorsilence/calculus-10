@@ -204,6 +204,20 @@ button.primary:hover,.primary:hover{background:#c7faff;color:#071c28}
 .solution-steps li{border-bottom:1px solid var(--line);padding:.6rem .2rem}
 .solution-steps li::marker{color:var(--cyan);font-weight:700}
 .exercise-source{font-size:.9rem;color:var(--cyan)}
+.graph-caption{margin:.6rem 0;font-size:.9rem}
+.explanation-graph{margin:1rem 0;max-width:44rem}
+.map-preview{
+  position:fixed;z-index:20;width:min(19rem,calc(100vw - 20px));padding:.85rem 1rem;
+  background:#172c43;color:var(--ink);border:1px solid #83b6db;border-radius:.85rem;
+  box-shadow:0 .7rem 2rem #0007;pointer-events:none;
+}
+.map-preview p{margin:.2rem 0 .45rem}
+.map-preview small{display:block;color:var(--cyan);font-size:.86rem}
+.node:hover{border-color:var(--gold)}
+.derivative-table{width:100%;border-collapse:collapse;margin:.8rem 0 .25rem;font-size:.93rem}
+.derivative-table caption{text-align:left;font-weight:750;color:var(--cyan);margin-bottom:.55rem;font-size:1.15rem}
+.derivative-table th,.derivative-table td{text-align:left;padding:.45rem .3rem;border-bottom:1px solid var(--line)}
+.derivative-table th{color:var(--muted)}
 @media(min-width:1000px){
   .graph{grid-template-columns:repeat(8,minmax(0,1fr));gap:1.15rem;padding:1.5rem .85rem}
   .node,.node.wide{padding:.55rem;min-height:5.35rem}
