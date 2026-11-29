@@ -67,8 +67,9 @@ function canvasContext(canvas) {
 
 function makeLab(container, mode, id) {
   const normal = mode === 'normal';
+  const trig = mode === 'trig';
   const secant = mode !== 'increment';
-  const title = element('h3', normal ? 'Касательная и перпендикулярная нормаль' : secant ? 'От секущей к касательной' : 'Приращение на графике');
+  const title = element('h3', trig ? 'Как меняется наклон синуса' : normal ? 'Касательная и перпендикулярная нормаль' : secant ? 'От секущей к касательной' : 'Приращение на графике');
   const canvas = element('canvas');
   canvas.setAttribute('aria-hidden', 'true');
   const label = element('label', 'Шаг $\\Delta x$');
@@ -76,7 +77,11 @@ function makeLab(container, mode, id) {
   Object.assign(slider, { type: 'range', min: '-1.5', max: '1.25', step: '.05', value: '1', id });
   const base = document.createElement('input');
   Object.assign(base, { type: 'range', min: '-1', max: '1', step: '.05', value: '1', id: id + '-base' });
-  const baseLabel = element('label', 'Точка $x_0$ на графике $f(x)=x^2$');
+  const baseLabel = element('label', trig ? 'Точка $x_0$ на графике $f(x)=\\sin x$' : 'Точка $x_0$ на графике $f(x)=x^2$');
+  if (trig) {
+    Object.assign(base, { min: '-2', max: '2' });
+    Object.assign(slider, { min: '-.85', max: '.85' });
+  }
   baseLabel.htmlFor = base.id;
   label.htmlFor = id;
   const metrics = element('output', '', 'metrics');
@@ -126,20 +131,21 @@ function makeLab(container, mode, id) {
     cancelAnimationFrame(frame);
     draw();
   });
+  const f = trig ? Math.sin : x => x ** 2;
 
   function draw() {
     const h = Number(slider.value);
     const a = Number(base.value);
-    const y0 = a ** 2;
-    const delta = (a + h) ** 2 - y0;
-    const slope = 2 * a + h;
+    const y0 = f(a);
+    const delta = f(a + h) - y0;
+    const slope = h ? delta / h : trig ? Math.cos(a) : 2 * a;
     metrics.textContent = `x₀ = ${a.toFixed(2)} · Δx = ${h.toFixed(2)} · Δy = ${delta.toFixed(2)}${secant ? ` · наклон ${h ? 'секущей' : 'касательной'} = ${slope.toFixed(2)}` : ''}`;
     slider.setAttribute('aria-valuetext', metrics.textContent);
     const plot = canvasContext(canvas);
     if (!plot) return;
     const { context: ctx, width, height } = plot;
     const X = x => (x + 2.9) * width / 5.8;
-    const Y = y => (6.4 - y) * height / 7.4;
+    const Y = trig ? y => (2.2 - y) * height / 4.4 : y => (6.4 - y) * height / 7.4;
     const line = (points, color, weight = 1, dash = []) => {
       ctx.beginPath();
       ctx.setLineDash(dash);
@@ -156,7 +162,7 @@ function makeLab(container, mode, id) {
     line([[0,-1],[0,6.4]], '#647e8b');
     line(Array.from({length: 101}, (_, i) => {
       const x = i * .058 - 2.9;
-      return [x,x*x];
+      return [x,f(x)];
     }), '#6de8df', 3);
     if (secant) line([[-2.9,y0 + (-2.9-a)*slope],[2.9,y0 + (2.9-a)*slope]], '#ffd294', 2, h ? [6,5] : []);
     else line([[a,y0],[a+h,y0],[a+h,y0+delta]], '#ffd294', 2, [6,5]);
@@ -206,7 +212,7 @@ if (graph) {
       if (matchMedia('(max-width:760px)').matches) show(byId('summary-title'));
     }, item.wide ? 'node wide' : 'node');
     node.dataset.topic = item.id;
-    node.append(element('small'));
+    node.append(element('small', item.stage, 'node-stage'), element('small', '', 'node-status'));
     node.addEventListener('pointermove', event => {
       if (event.pointerType === 'mouse' && !ignoreHover && previewed !== item) renderSummary(item);
     });
@@ -289,7 +295,7 @@ if (graph) {
       flow.append(step);
     }
     byId('summary').replaceChildren(element('p', item.stage, 'eyebrow'), title,
-      element('p', item.summary), element('p', next ? `Дальше · ${next}` : 'Здесь сходятся учебные ветки.', 'muted'),
+      element('p', item.goal, 'learning-goal'), element('p', next ? `Дальше · ${next}` : 'Здесь сходятся учебные ветки.', 'muted'),
       flow, actions);
     for (const [id, node] of nodes) node.setAttribute('aria-pressed', String(id === item.id));
   }
@@ -302,7 +308,7 @@ if (graph) {
       if (record?.done) count++;
       node.dataset.done = String(Boolean(record?.done));
       node.dataset.visited = String(visited(item.id));
-      node.lastChild.textContent = (record?.done ? '● Пройдено' : record ? '◇ В работе' : item.stage) + (record?.alternative ? ' · ↳ Разбор' : '');
+      node.lastChild.textContent = (record?.done ? '● Пройдено' : record ? '◇ В работе' : '') + (record?.alternative ? ' · ↳ Разбор' : '');
     }
     byId('progress').textContent = `Пройдено ${count} из ${course.length}`;
     const history = byId('trail');
@@ -363,6 +369,18 @@ if (graph) {
     title.id = 'lesson-title';
     title.tabIndex = -1;
     const explanation = element('p', item.concept);
+    const theory = element('details', '', 'theory');
+    theory.append(element('summary', 'Теория и формулы'), element('p', item.theory));
+    const worked = element('section', '', 'worked-example');
+    const solutionSteps = element('ol', '', 'solution-steps');
+    worked.append(element('h3', 'Эталонная задача'), element('p', item.worked[0]), solutionSteps);
+    const remaining = item.worked.slice(1);
+    const reveal = button('Показать первый шаг', () => {
+      solutionSteps.append(element('li', remaining.shift()));
+      reveal.textContent = remaining.length ? 'Показать следующий шаг' : 'Решение раскрыто';
+      reveal.disabled = !remaining.length;
+    });
+    worked.append(reveal);
     const alternate = element('section', '', 'branch-panel');
     alternate.hidden = true;
     const altButton = button('Открыть другую ветку объяснения', () => enterBranch());
@@ -389,14 +407,15 @@ if (graph) {
     const reflection = element('section');
     const outcome = element('section');
     lesson.hidden = false;
-    lesson.replaceChildren(element('p', item.stage, 'eyebrow'), title, explanation, altButton, alternate);
+    lesson.replaceChildren(element('p', item.stage, 'eyebrow'), title,
+      element('p', item.goal, 'learning-goal'), explanation, theory, altButton, alternate);
     disposeLab = () => {};
     if (item.lab || demonstrations[item.id]) {
       const lab = element('div', '', 'lab');
       lesson.append(lab);
       disposeLab = demonstrations[item.id] ? makeDemo(lab, item.id) : makeLab(lab, item.lab, 'lesson-step');
     }
-    lesson.append(quiz, reflection, outcome);
+    lesson.append(worked, quiz, reflection, outcome);
     log(item, 'открыта тема');
     if (record.correct) showReflection();
     if (record.done) showOutcome();
@@ -562,25 +581,37 @@ if (trainer) {
   const exercise = element('div');
   const levelLabel = element('label', 'Задание ');
   const level = element('select');
-  level.add(new Option('Разминка', 'warmup'));
-  level.add(new Option('Задача с разбором', 'practice', true, true));
   levelLabel.append(level);
   label.append(select);
   const controls = element('div', '', 'trainer-controls');
   controls.append(label, levelLabel);
   trainer.append(controls, exercise);
+  function updateLevels() {
+    const item = topic(select.value);
+    level.replaceChildren(new Option('Разминка', 'warmup'));
+    if (practiceBank[item.id]) level.add(new Option('Авторская задача с разбором', 'practice'));
+    for (const [index, entry] of (sourceExercises[item.id] || []).entries()) {
+      level.add(new Option(entry[5].split(' (PDF')[0], String(index)));
+    }
+    level.value = sourceExercises[item.id]?.length ? '0' : practiceBank[item.id] ? 'practice' : 'warmup';
+    renderExercise();
+  }
   function renderExercise() {
     const item = topic(select.value);
-    const task = level.value === 'practice' ? practiceBank[item.id] : null;
+    const entry = sourceExercises[item.id]?.[level.value];
+    const task = entry ? {
+      question: entry[0], answers: [[entry[1], ''], [entry[2], 'Перепроверь вычисление.'], [entry[3], 'Сверь формулу и подстановку.']],
+      solution: entry[4], source: entry[5]
+    } : level.value === 'practice' ? practiceBank[item.id] : null;
     choices(exercise, task?.question || item.practice, task?.answers || item.options, () => {});
     if (task) {
       const solution = element('details', '', 'solution');
       solution.append(element('summary', 'Показать решение'), element('p', task.solution));
-      if (task.source) solution.append(element('p', task.source, 'muted'));
+      if (task.source) exercise.prepend(element('p', task.source, 'exercise-source'));
       exercise.append(solution);
     }
   }
-  select.addEventListener('change', renderExercise);
+  select.addEventListener('change', updateLevels);
   level.addEventListener('change', renderExercise);
-  renderExercise();
+  updateLevels();
 }
