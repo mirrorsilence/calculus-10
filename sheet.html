@@ -2,15 +2,15 @@
 <html lang="ru">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Исчисление · Шпаргалка</title>
-<link rel="stylesheet" href="assets/site.css?v=course-2">
-<script defer src="assets/katex/katex.min.js"></script><script defer src="assets/math.js"></script>
+<link rel="stylesheet" href="assets/site.css?v=graphs-3">
+<script defer src="assets/katex/katex.min.js"></script><script defer src="assets/math.js?v=graphs-3"></script>
 <header class="top"><a class="brand" href="index.html">∂ <span>ИСЧИСЛЕНИЕ / 10</span></a><nav aria-label="Разделы"><a href="index.html#map">Карта</a><a href="trainer.html">Тренажёр</a><a href="sheet.html" aria-current="page">Шпаргалка</a></nav></header>
 <main class="subpage"><p class="eyebrow">ФОРМУЛЫ И СВЯЗИ</p><h1>Шпаргалка</h1><div class="cards">
 <article class="panel"><h2>Приращение</h2><p class="formula" data-math>$\Delta y=f(x_0+\Delta x)-f(x_0)$</p><p>Новое значение функции минус исходное.</p></article>
 <article class="panel"><h2>Производная</h2><p class="formula" data-math>$f'(x_0)=\displaystyle\lim_{\Delta x\to0}\frac{\Delta y}{\Delta x}$</p><p data-math>Предел наклона секущей, если он существует и конечен. В задаче о движении $s'(t)$ даёт мгновенную скорость.</p></article>
-<article class="panel"><h2>Правила</h2><p class="formula" data-math>$(x^n)'=nx^{n-1},\quad n\ge1,\ n\in\mathbb{Z}$</p><p class="formula" data-math>$(u\pm v)'=u'\pm v'$</p><p class="formula" data-math>$(uv)'=u'v+uv'$</p><p class="formula" data-math>$\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2},\quad v\ne0$</p></article>
+<article class="panel"><h2>Правила</h2><p class="formula" data-math>$(u\pm v)'=u'\pm v'$</p><p class="formula" data-math>$(uv)'=u'v+uv'$</p><p class="formula" data-math>$\left(\frac{u}{v}\right)'=\frac{u'v-uv'}{v^2},\quad v\ne0$</p></article>
 <article class="panel"><h2>Сложная функция</h2><p class="formula" data-math>$(g(f(x)))'=g'(f(x))\cdot f'(x)$</p><p data-math>Сначала производная внешней функции в точке $f(x)$, затем умножение на производную внутренней.</p></article>
-<article class="panel"><h2>Элементарные функции</h2><p class="formula" data-math>$(\sin x)'=\cos x,\quad(\cos x)'=-\sin x$</p><p class="formula" data-math>$(e^x)'=e^x,\quad(\ln x)'=1/x\quad(x>0)$</p><p>Углы в формулах измеряются в радианах.</p></article>
+<article class="panel" id="derivative-table"></article>
 <article class="panel"><h2>Обратная функция</h2><p class="formula" data-math>$(f^{-1})'(f(a))=1/f'(a)$</p><p data-math>При локальной обратимости, непрерывности обратной функции в $f(a)$ и $f'(a)\ne0$.</p></article>
 <article class="panel"><h2>Касательная и нормаль</h2><p class="formula" data-math>$y-f(x_0)=f'(x_0)(x-x_0)$</p><p data-math>Наклон нормали равен $-\frac{1}{f'(x_0)}$ при $f'(x_0)\ne0$. При нулевой производной нормаль вертикальна, её уравнение $x=x_0$.</p></article>
 </div></main>
