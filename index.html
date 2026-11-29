@@ -7,21 +7,24 @@
 <script defer src="assets/katex/katex.min.js"></script>
 <script defer src="assets/math.js"></script>
 <script defer src="data/course.js"></script>
+<script defer src="assets/demos.js"></script>
 <script defer src="assets/app.js"></script>
 <header class="top"><a class="brand" href="index.html">∂ <span>ИСЧИСЛЕНИЕ / 10</span></a><nav aria-label="Разделы"><a href="#map" aria-current="page">Карта</a><a href="trainer.html">Тренажёр</a><a href="sheet.html">Шпаргалка</a></nav></header>
 <main>
   <section class="hero">
-    <div><p class="eyebrow">АЛГЕБРА · 10 КЛАСС</p><h1>Маршрут производной</h1><p class="intro">Выбери тему или пройди стартовую диагностику.</p><button id="guide-open">Спросить андроида</button></div>
+    <div class="hero-copy"><p class="eyebrow">АЛГЕБРА / 10 КЛАСС</p><h1>Линия<br><em>производной</em></h1><p class="intro">Начни с любой темы. Пройди свою ветку и собери уравнение касательной.</p><div class="actions"><a class="primary" href="#map">Открыть карту</a><button id="guide-open">Связаться с Мирой</button><button id="resume" hidden>Продолжить маршрут</button></div></div>
+    <div id="lab" class="lab hero-lab"></div>
   </section>
   <section id="map" aria-labelledby="map-title">
     <div class="section-head"><div><p class="eyebrow">УЧЕБНЫЙ МАРШРУТ</p><h2 id="map-title" tabindex="-1">Карта целей</h2></div><p id="progress" role="status"></p></div>
     <p class="muted">Наведи курсор или выбери узел, чтобы увидеть сводку. Начать можно с любой темы.</p>
+    <div class="map-tools"><div class="actions"><button id="map-all" aria-pressed="true">Вся схема</button><button id="map-route" aria-pressed="false">Мой путь</button></div><p class="map-key"><span>● Пройдено</span><span>◇ В работе</span><span>↳ Ветка разбора</span></p></div>
     <div class="map-layout"><div id="graph" class="graph" aria-label="Связи учебных целей"></div><aside id="summary" class="panel summary" aria-label="Сводка темы"></aside></div>
+    <section id="report" class="panel report" hidden aria-labelledby="report-title"></section>
     <details id="history" class="panel history"><summary>История маршрута</summary><ol id="trail"></ol></details>
   </section>
   <section id="lesson" class="panel lesson" hidden aria-labelledby="lesson-title"></section>
-  <div id="lab" class="lab standalone-lab"></div>
 </main>
-<dialog id="guide" aria-labelledby="guide-title"><form method="dialog"><button class="close" aria-label="Закрыть">×</button></form><p class="eyebrow">АНДРОИД-НАСТАВНИК</p><h2 id="guide-title">Мира</h2><div id="guide-content"></div></dialog>
+<dialog id="guide" aria-labelledby="guide-title"><form method="dialog"><button class="close" aria-label="Закрыть">×</button></form><div class="guide-identity"><span class="signal" aria-hidden="true">◈</span><div><p class="eyebrow">АНДРОИД-НАСТАВНИК</p><h2 id="guide-title">Мира</h2></div></div><div id="guide-content"></div></dialog>
 <footer>Исчисление / 10 · Учебный маршрут</footer>
 </html>
