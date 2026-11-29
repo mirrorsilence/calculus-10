@@ -188,6 +188,48 @@ function makeLab(container, mode, id) {
   };
 }
 
+function appendFormulaLessons(container, keys) {
+  const cleanups = [];
+  for (const key of keys) {
+    for (const [index, item] of formulaLessons[key].entries()) {
+      const card = element('details', '', 'formula-lesson');
+      const heading = element('summary');
+      heading.append(element('strong', item.name), element('span', item.formula, 'formula-heading'));
+      const steps = element('ol', '', 'proof-steps');
+      steps.append(...item.proof.map(step => element('li', step)));
+      const visual = element('div', '', 'lab formula-graph');
+      card.append(heading, element('h4', 'Откуда берётся формула'), steps);
+      const proofVisual = element('div', '', 'lab formula-graph');
+      if (item.proofVisual) card.append(proofVisual);
+      card.append(element('h4', 'Разобранный пример'), element('p', item.example), visual);
+      const extraVisual = element('div', '', 'lab formula-graph');
+      if (item.extra) card.append(element('h4', 'Ещё один пример'), element('p', item.extra.example), extraVisual);
+      let disposers = [];
+      function clearGraph() {
+        disposers.forEach(dispose => dispose());
+        disposers = [];
+        for (const panel of [visual, proofVisual, extraVisual]) panel.replaceChildren();
+      }
+      cleanups.push(clearGraph);
+      card.addEventListener('toggle', () => {
+        if (!card.open) clearGraph();
+        else if (!disposers.length && card.isConnected) {
+          disposers.push(item.plot ? formulaGraph(visual, item.plot)
+            : demonstrations[item.graph] ? makeDemo(visual, item.graph)
+              : makeLab(visual, item.graph, 'formula-' + key + '-' + index));
+          if (item.proofVisual) disposers.push(makeDemo(proofVisual, proofDemonstrations[item.proofVisual]));
+          if (item.extra) disposers.push(formulaGraph(extraVisual, item.extra.plot));
+        }
+      });
+      container.append(card);
+    }
+  }
+  return () => cleanups.forEach(clear => clear());
+}
+
+const referenceExamples = byId('formula-explanations');
+if (referenceExamples) appendFormulaLessons(referenceExamples, Object.keys(formulaLessons));
+
 const graph = byId('graph');
 if (graph) {
   const nodes = new Map();
@@ -461,12 +503,16 @@ if (graph) {
     lesson.hidden = false;
     lesson.replaceChildren(element('p', item.stage, 'eyebrow'), title,
       element('p', item.goal, 'learning-goal'), explanation, visualSlot, theory, altButton, alternate);
-    disposeLab = () => {};
+    const formulas = element('section', '', 'formula-lessons');
+    formulas.append(element('h3', 'Выводы формул и примеры'));
+    const clearFormulas = appendFormulaLessons(formulas, [item.id]);
+    let clearLab = () => {};
     if (item.lab || demonstrations[item.id]) {
       visualSlot.append(lab);
-      disposeLab = demonstrations[item.id] ? makeDemo(lab, item.id) : makeLab(lab, item.lab, 'lesson-step');
+      clearLab = demonstrations[item.id] ? makeDemo(lab, item.id) : makeLab(lab, item.lab, 'lesson-step');
     }
-    lesson.append(worked, quiz, reflection, outcome);
+    disposeLab = () => { clearLab(); clearFormulas(); };
+    lesson.append(formulas, worked, quiz, reflection, outcome);
     log(item, 'открыта тема');
     if (record.correct) showReflection();
     if (record.done) showOutcome();

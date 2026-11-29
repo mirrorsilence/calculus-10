@@ -44,4 +44,4 @@ function derivativeTable() {
   return table;
 }
 
-document.getElementById('derivative-table')?.append(derivativeTable());
+document.getElementById('derivative-table')?.prepend(derivativeTable());
